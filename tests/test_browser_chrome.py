@@ -49,7 +49,7 @@ def test_profile_dir_and_backup_exclusion():
 
 def test_load_cfg_overlays_defaults():
     c = browser_cfg.load({"browser": {"port": 9444, "_comment": "x"}})
-    assert c["port"] == 9444 and c["max_steps"] == 60 and "_comment" not in c
+    assert c["port"] == 9444 and c["max_steps"] == browser_cfg.DEFAULTS["max_steps"] and "_comment" not in c
 
 
 def test_load_cfg_missing_block_is_defaults():

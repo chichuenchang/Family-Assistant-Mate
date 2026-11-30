@@ -237,6 +237,22 @@ def _wire(messages: list[dict]) -> list[dict]:
     return [{k: v for k, v in m.items() if not k.startswith("_")} for m in messages]
 
 
+def _done_report(raw) -> str:
+    try:
+        return str(json.loads(raw or "{}").get("report") or "").strip()
+    except (TypeError, ValueError, AttributeError):
+        return ""
+
+
+def _wrap_up_report(m: dict | None) -> str:
+    """收尾回复：正文优先，否则取 done 的 report，其余调用不执行。
+    收尾仍带 tools（未按计划改 None，未在真实接口验证过不带 tools），所以模型常照旧调 done。"""
+    m = m or {}
+    fns = [tc.get("function") or {} for tc in m.get("tool_calls") or []]
+    return ((m.get("content") or "").strip()
+            or _done_report(next((f.get("arguments") for f in fns if f.get("name") == "done"), None)))
+
+
 def run(task: str, driver, *, chat, model: str, effort: str, cfg: dict, shots_dir: Path,
         emit: Callable[[str, str], None], stopped: Callable[[], bool],
         sees_images: bool = True, clock: Callable[[], float] = time.monotonic) -> Result:
@@ -265,7 +281,7 @@ def run(task: str, driver, *, chat, model: str, effort: str, cfg: dict, shots_di
         if end:
             messages.append({"role": "user", "content": WRAP_UP})
             m = ask()
-            return result(end, ((m or {}).get("content") or "").strip() or "（没有报告）")
+            return result(end, _wrap_up_report(m) or "（没有报告）")
         m = ask()
         if m is None:
             return result("error", SILENT_REPORT)
@@ -284,11 +300,7 @@ def run(task: str, driver, *, chat, model: str, effort: str, cfg: dict, shots_di
             name = (tc.get("function") or {}).get("name", "")
             raw = (tc.get("function") or {}).get("arguments")
             if name == "done":
-                try:
-                    report = str(json.loads(raw or "{}").get("report") or "")
-                except (TypeError, ValueError, AttributeError):
-                    report = ""
-                return result("done", report.strip())
+                return result("done", _done_report(raw))
             steps += 1
             try:
                 out = r.dispatch(name, raw)

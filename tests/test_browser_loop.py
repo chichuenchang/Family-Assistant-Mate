@@ -320,6 +320,17 @@ def test_wrap_up_tool_calls_ignored(go, drv):
     assert r.status == "stopped" and not drv.calls
 
 
+def test_wrap_up_done_call_is_report(go, drv):
+    chat = script(*[[call("wait", seconds=0)]] * 6, [call("done", report="收尾报告")])
+    r = go(chat, drv)
+    assert (r.status, r.report) == ("steps", "收尾报告")
+
+
+def test_wrap_up_content_beats_done():
+    m = {"content": " 正文报告 ", "tool_calls": [call("done", report="x")]}
+    assert bl._wrap_up_report(m) == "正文报告"
+
+
 def test_stop_flag(go, drv):
     r = go(script("停下的报告"), drv, stopped=lambda: True)
     assert r.status == "stopped" and r.report == "停下的报告"

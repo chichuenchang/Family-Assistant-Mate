@@ -312,23 +312,13 @@ def test_step_cap_wraps_up(go, drv):
     r = go(chat, drv)
     assert r.status == "steps" and r.report.startswith("半成品报告")
     assert chat.seen[-1][-1] == {"role": "user", "content": bl.WRAP_UP}
+    assert chat.tools_seen[0] == bl.TOOL_SCHEMAS and chat.tools_seen[-1] is None
 
 
 def test_wrap_up_tool_calls_ignored(go, drv):
     chat = script([call("navigate", url="https://a.com")])
     r = go(chat, drv, stopped=lambda: True)
     assert r.status == "stopped" and not drv.calls
-
-
-def test_wrap_up_done_call_is_report(go, drv):
-    chat = script(*[[call("wait", seconds=0)]] * 6, [call("done", report="收尾报告")])
-    r = go(chat, drv)
-    assert (r.status, r.report) == ("steps", "收尾报告")
-
-
-def test_wrap_up_content_beats_done():
-    m = {"content": " 正文报告 ", "tool_calls": [call("done", report="x")]}
-    assert bl._wrap_up_report(m) == "正文报告"
 
 
 def test_stop_flag(go, drv):

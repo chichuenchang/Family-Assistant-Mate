@@ -244,15 +244,6 @@ def _done_report(raw) -> str:
         return ""
 
 
-def _wrap_up_report(m: dict | None) -> str:
-    """收尾回复：正文优先，否则取 done 的 report，其余调用不执行。
-    收尾仍带 tools（未按计划改 None，未在真实接口验证过不带 tools），所以模型常照旧调 done。"""
-    m = m or {}
-    fns = [tc.get("function") or {} for tc in m.get("tool_calls") or []]
-    return ((m.get("content") or "").strip()
-            or _done_report(next((f.get("arguments") for f in fns if f.get("name") == "done"), None)))
-
-
 def run(task: str, driver, *, chat, model: str, effort: str, cfg: dict, shots_dir: Path,
         emit: Callable[[str, str], None], stopped: Callable[[], bool],
         sees_images: bool = True, clock: Callable[[], float] = time.monotonic) -> Result:
@@ -279,9 +270,11 @@ def run(task: str, driver, *, chat, model: str, effort: str, cfg: dict, shots_di
         end = ("stopped" if stopped() else "steps" if steps >= int(cfg["max_steps"])
                else "timeout" if clock() >= deadline else "")
         if end:
+            # 不带 tools：带着时 deepseek-flash 长历史后照旧调工具不写报告（2026-11-30 实测）；
+            # 历史含 tool_calls 而本次无 tools，DeepSeek 接口照常接受
             messages.append({"role": "user", "content": WRAP_UP})
-            m = ask()
-            return result(end, _wrap_up_report(m) or "（没有报告）")
+            m = ask(None)
+            return result(end, ((m or {}).get("content") or "").strip() or "（没有报告）")
         m = ask()
         if m is None:
             return result("error", SILENT_REPORT)

@@ -4,7 +4,8 @@
 - 网页文字一律 rt.fence；只有最新一次 read_page 整页保留，旧的缩成一行。
 - 付款闸门（browser_guard）在执行前判；执行后落到付款/本地页面 → 自动后退。
 - 截图：send=true 推给用户（emit）；模型识图时以 user 消息附在本轮全部工具结果之后，只留最新 2 张。
-- 收尾调用仍带 tools（历史里有 tool_calls，部分 API 不带 tools 会拒，同 agent_core），返回的调用不执行。
+- 收尾调用不带 tools，正文即报告：带着时 deepseek-flash 长历史后照旧调工具不写报告；历史含 tool_calls
+  而本次无 tools，deepseek-flash / glm-5.3-flash 均照常接受、出正文（2026-11-30 实测）。
 """
 
 from __future__ import annotations
@@ -270,8 +271,6 @@ def run(task: str, driver, *, chat, model: str, effort: str, cfg: dict, shots_di
         end = ("stopped" if stopped() else "steps" if steps >= int(cfg["max_steps"])
                else "timeout" if clock() >= deadline else "")
         if end:
-            # 不带 tools：带着时 deepseek-flash 长历史后照旧调工具不写报告（2026-11-30 实测）；
-            # 历史含 tool_calls 而本次无 tools，DeepSeek 接口照常接受
             messages.append({"role": "user", "content": WRAP_UP})
             m = ask(None)
             return result(end, ((m or {}).get("content") or "").strip() or "（没有报告）")

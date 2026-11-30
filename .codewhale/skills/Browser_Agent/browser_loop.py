@@ -245,14 +245,15 @@ def _done_report(raw) -> str:
 
 
 def _wrap_up_report(m: dict | None) -> str:
-    """收尾回复：正文优先，否则取 done 的 report（模型常照旧调 done），其余调用不执行。"""
+    """收尾回复：正文优先，否则取 done 的 report，其余调用不执行。
+    收尾仍带 tools（未按计划改 None，未在真实接口验证过不带 tools），所以模型常照旧调 done。"""
     m = m or {}
     text = (m.get("content") or "").strip()
-    for tc in m.get("tool_calls") or []:
-        f = tc.get("function") or {}
-        if not text and f.get("name") == "done":
-            text = _done_report(f.get("arguments"))
-    return text
+    if text:
+        return text
+    done = [(tc.get("function") or {}).get("arguments") for tc in m.get("tool_calls") or []
+            if (tc.get("function") or {}).get("name") == "done"]
+    return _done_report(done[0]) if done else ""
 
 
 def run(task: str, driver, *, chat, model: str, effort: str, cfg: dict, shots_dir: Path,

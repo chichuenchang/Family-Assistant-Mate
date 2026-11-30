@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import tool_runtime as rt
 
-DEFAULTS = {"exe": "", "port": 9333, "model": "", "effort": "medium", "max_steps": 60,
+DEFAULTS = {"exe": "", "port": 9333, "model": "", "effort": "medium", "max_steps": 120,
             "timeout_s": 900, "idle_close_min": 30, "humanize": True, "speed": 1.0,
             "max_sent_shots": 8}
 

@@ -97,7 +97,7 @@
     "port": 9333,
     "model": "",
     "effort": "medium",
-    "max_steps": 60,
+    "max_steps": 120,
     "timeout_s": 900,
     "idle_close_min": 30,
     "humanize": true,

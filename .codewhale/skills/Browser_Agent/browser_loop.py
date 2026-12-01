@@ -7,7 +7,7 @@
 - 收尾调用不带 tools，正文即报告：带着时 deepseek-flash 长历史后照旧调工具不写报告；历史含 tool_calls
   而本次无 tools，deepseek-flash / glm-5.3-flash 均照常接受、出正文（2026-11-30 实测）。
 - 不带 tools 仍可能空正文（2026-12-01 实测 120 步后 finish=stop 369 tokens、content 空；合成历史复现不了）：
-  空则记日志（finish/usage/思考链尾）重问一次，仍空用已发截图说明兜底。
+  空则记日志（finish/usage/思考链尾）重问一次，仍空用已发截图（张数 + 非空说明）兜底。
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ TRUNCATED_NOTE = "上一条工具调用被截断，未执行。一次少调几�
 GONE_REPORT = "浏览器窗口被关闭或连接中断，任务中止。"
 SILENT_REPORT = "模型无响应，任务中止。"
 NO_REPORT = "（没有报告）"
-CAPTIONS_HEAD = "（模型没写出报告，以下是过程中发给你的截图说明）"
+SHOTS_FALLBACK = "（模型没写出报告，过程中已发你 {n} 张截图）"
 _SKIP_LANDING = ("about:", "data:", "blob:", "chrome-error:")
 
 SYSTEM_PROMPT = """你是替用户操作浏览器的助手。只执行用户任务，一步一个工具调用地浏览网页，最后用 done 交报告。
@@ -282,8 +282,8 @@ def run(task: str, driver, *, chat, model: str, effort: str, cfg: dict, shots_di
                 return text
             _log.warning("收尾空正文 finish=%s usage=%s 思考链尾=%r", m.get("_finish"),
                          m.get("_usage"), (m.get("reasoning_content") or "")[-300:])
-        if r.captions:
-            return CAPTIONS_HEAD + "\n" + "\n".join(f"- {c}" for c in r.captions)
+        if r.sent:
+            return SHOTS_FALLBACK.format(n=r.sent) + "".join(f"\n- {c}" for c in r.captions)
         return NO_REPORT
 
     def result(status: str, report: str) -> Result:

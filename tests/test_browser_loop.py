@@ -351,6 +351,12 @@ def test_empty_wrap_up_falls_back_to_sent_captions(go, drv):
     assert r.status == "steps" and "平台甲 最低 $500" in r.report and "不发的" not in r.report
 
 
+def test_empty_wrap_up_mentions_uncaptioned_sent_shots(go, drv):
+    chat = script([call("screenshot", send=True)], *[[call("wait", seconds=0)]] * 5, "", "")
+    r = go(chat, drv)
+    assert r.report != bl.NO_REPORT and "1 张截图" in r.report
+
+
 def test_empty_wrap_up_without_captions(go, drv):
     r = go(script("", ""), drv, stopped=lambda: True)
     assert r.report == bl.NO_REPORT

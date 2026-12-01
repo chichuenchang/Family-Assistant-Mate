@@ -312,6 +312,7 @@ def test_step_cap_wraps_up(go, drv):
     r = go(chat, drv)
     assert r.status == "steps" and r.report.startswith("半成品报告")
     assert chat.seen[-1][-1] == {"role": "user", "content": bl.WRAP_UP}
+    assert chat.tools_seen[0] == bl.TOOL_SCHEMAS and chat.tools_seen[-1] is None
 
 
 def test_wrap_up_tool_calls_ignored(go, drv):

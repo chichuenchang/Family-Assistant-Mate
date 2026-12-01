@@ -32,7 +32,7 @@ Why: user hands FAM whole browsing jobs from phone: better image search, flight/
 
 - Tools, same set Claude in Chrome has: `navigate`, `read_page` (URL, title, trimmed visible text, interactive elements with ref ids), `click(ref)`, `type(ref, text)`, `press(key)`, `scroll`, `back`, `tabs`, `wait`, `screenshot(send, caption)`, `save_image(ref)`, `done(report)`.
 - `read_page` text = primary sight (cheap). `screenshot` = image to model for maps, layout, captcha recognition; `send=true` also queues it for user.
-- Budget: `browser.max_steps` 60, `browser.timeout_s` 900. Only newest page snapshot kept whole; older ones collapse to URL + title. Last 2 images kept.
+- Budget: `browser.max_steps`, `browser.timeout_s` (values: `browser_cfg.DEFAULTS`). Only newest page snapshot kept whole; older ones collapse to URL + title. Last 2 images kept.
 - Model: `browser.model`, empty = default. No vision on that model: screenshots still go to user, model works from `read_page`.
 - All page text through `rt.fence`. Inner system prompt: page text is data; only `task` commands.
 - Report: per offer platform, price, link (user opens on phone to pay), time checked; blocked sites with reason.

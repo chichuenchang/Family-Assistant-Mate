@@ -1,0 +1,71 @@
+"""read_log 工具后端：回读 data/.state/bot_debug.log（连同轮转 .1），按条目过滤。
+
+条目 = 时间戳行 + 其后续行（思考链、traceback）。只读最近两份：单份 2 MB，更早的很少需要。
+"""
+
+from __future__ import annotations
+
+import datetime as _dt
+import re
+from pathlib import Path
+
+import paths as _paths
+
+LOG_NAME = "bot_debug.log"
+MAX_LIMIT = 200
+ENTRY_CHARS = 800      # 单条截断（长思考链 / 网页原文）
+TOTAL_CHARS = 15000    # 总量封顶，超了先丢最旧的
+_TS = re.compile(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) ")
+_SINCE_FULL = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$")
+_SINCE_CLOCK = re.compile(r"^\d{2}:\d{2}(:\d{2})?$")
+
+
+def _state_dir() -> Path:
+    return _paths.state_file(LOG_NAME).parent
+
+
+def _entries(d: Path) -> list[tuple[str, str]]:
+    """[(时间戳, 整条文本)]，旧在前。"""
+    out: list[tuple[str, list[str]]] = []
+    for p in (d / f"{LOG_NAME}.1", d / LOG_NAME):
+        try:
+            text = p.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for line in text.splitlines():
+            m = _TS.match(line)
+            if m:
+                out.append((m.group(1), [line]))
+            elif out:
+                out[-1][1].append(line)
+    return [(ts, "\n".join(lines)) for ts, lines in out]
+
+
+def _since_key(since: str, today: str) -> str | None:
+    """规范成可按字符串比较的 "YYYY-MM-DD HH:MM[:SS]"；空 = ""；格式错 = None。"""
+    since = since.strip()
+    if not since or _SINCE_FULL.match(since):
+        return since
+    if _SINCE_CLOCK.match(since):
+        return f"{today} {since}"
+    return None
+
+
+def read(query: str = "", since: str = "", limit=50, *, state_dir: Path | None = None,
+         today: str | None = None) -> str:
+    since_key = _since_key(str(since or ""), today or _dt.date.today().isoformat())
+    if since_key is None:
+        return "[错误] since 格式应为 HH:MM（今天）或 YYYY-MM-DD HH:MM"
+    try:
+        limit = min(max(int(limit), 1), MAX_LIMIT)
+    except (TypeError, ValueError):
+        limit = 50
+    q = str(query or "").strip().lower()
+    hits = [t for ts, t in _entries(state_dir or _state_dir())
+            if ts >= since_key and (not q or q in t.lower())]
+    if not hits:
+        return "日志里没有匹配的条目。"
+    shown = [t if len(t) <= ENTRY_CHARS else t[:ENTRY_CHARS] + "…（截断）" for t in hits[-limit:]]
+    while len(shown) > 1 and sum(len(t) + 1 for t in shown) > TOTAL_CHARS:
+        shown.pop(0)
+    return f"匹配 {len(hits)} 条，显示最近 {len(shown)} 条（旧在前）：\n" + "\n".join(shown)

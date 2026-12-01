@@ -53,8 +53,7 @@ def tool_chat_history(args):
 def tool_read_log(args):
     if not members.log_allowed(args.get("member", "")):
         return '[错误] 只有 members.json 里标了 "log": true 的成员能读运行日志'
-    return debug_log.read(str(args.get("query") or ""), str(args.get("since") or ""),
-                          args.get("limit") or 50)
+    return debug_log.read(args.get("query"), args.get("since"), args.get("limit"))
 
 
 TOOLS = {"knowking": tool_knowking, "send_file": tool_send_file,

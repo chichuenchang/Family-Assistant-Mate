@@ -75,6 +75,7 @@ def read(query: str = "", since: str = "", limit=50, *, state_dir: Path | None =
     if not hits:
         return "日志里没有匹配的条目。"
     shown = [t if len(t) <= ENTRY_CHARS else t[:ENTRY_CHARS] + "…（截断）" for t in hits[-limit:]]
-    while len(shown) > 1 and sum(len(t) + 1 for t in shown) > TOTAL_CHARS:
-        shown.pop(0)
+    total = sum(len(t) + 1 for t in shown)
+    while len(shown) > 1 and total > TOTAL_CHARS:
+        total -= len(shown.pop(0)) + 1
     return f"匹配 {len(hits)} 条，显示最近 {len(shown)} 条（旧在前）：\n" + "\n".join(shown)

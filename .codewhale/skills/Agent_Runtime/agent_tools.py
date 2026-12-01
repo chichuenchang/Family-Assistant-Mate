@@ -84,8 +84,8 @@ SCHEMAS = [
         "query": s("可选关键词，只返回问或答含该词的轮；留空 = 最近几轮"),
         "limit": {"type": "integer", "description": "最多返回几轮，默认 20，上限 50"},
     }, []),
-    fn("read_log", "读本机器人自己的运行调试日志（bot_debug.log，最近约 4 MB）：工具调用、LLM 结束原因、"
-       "浏览任务过程、报错 traceback。用户问某任务为什么失败/没结果/卡住时用，先按时间或关键词缩小范围", {
+    fn("read_log", f"读本机器人自己的运行调试日志（{debug_log.LOG_NAME}，最近约 {debug_log.READ_MB} MB）："
+       "工具调用、LLM 结束原因、浏览任务过程、报错 traceback。用户问某任务为什么失败/没结果/卡住时用，先按时间或关键词缩小范围", {
         "query": s("可选关键词（不分大小写），如 browse、Traceback、收尾空正文"),
         "since": s("可选起始时间：HH:MM（今天）或 YYYY-MM-DD HH:MM"),
         "limit": int_(f"最多返回几条，默认 50，上限 {debug_log.MAX_LIMIT}"),

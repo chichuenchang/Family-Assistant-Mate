@@ -94,3 +94,9 @@ def test_tool_reads_for_flagged_member(members_file, logs, monkeypatch):
 def test_tool_is_member_locked_and_fenced():
     reg = skill_registry.load()
     assert "read_log" in reg.member_locked and "read_log" in reg.untrusted_tools
+
+
+def test_writer_datefmt_matches_entry_splitter():
+    import time
+    stamp = time.strftime(debug_log.LOG_DATEFMT)
+    assert debug_log._TS.match(f"{stamp} [DEBUG] fam: x").group(1) == stamp

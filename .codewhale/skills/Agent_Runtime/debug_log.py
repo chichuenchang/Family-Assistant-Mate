@@ -1,6 +1,6 @@
-"""read_log 工具后端：回读 data/.state/bot_debug.log（连同轮转 .1），按条目过滤。
+"""调试日志格式的单一来源（agent_core 写，read_log 读）+ read_log 后端。
 
-条目 = 时间戳行 + 其后续行（思考链、traceback）。只读最近两份：单份 2 MB，更早的很少需要。
+条目 = 时间戳行 + 其后续行（思考链、traceback）。只读最近两份（本份 + .1），更早的很少需要。
 """
 
 from __future__ import annotations
@@ -12,6 +12,10 @@ from pathlib import Path
 import paths as _paths
 
 LOG_NAME = "bot_debug.log"
+LOG_MAX_BYTES = 2 * 1024 * 1024    # 单份；共 1 + LOG_BACKUPS 份
+LOG_BACKUPS = 3
+LOG_DATEFMT = "%Y-%m-%d %H:%M:%S"  # _TS 按此格式切条目
+READ_MB = 2 * LOG_MAX_BYTES >> 20  # read_log 读到的量
 MAX_LIMIT = 200
 ENTRY_CHARS = 800      # 单条截断（长思考链 / 网页原文）
 TOTAL_CHARS = 15000    # 总量封顶，超了先丢最旧的

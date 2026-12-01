@@ -51,8 +51,7 @@ def tool_chat_history(args):
 
 
 def tool_read_log(args):
-    """日志含全家消息：只给 members.json 标 "log": true 的成员（member 由代码注入）。"""
-    if (members.load_members().get(args.get("member", "")) or {}).get("log") is not True:
+    if not members.log_allowed(args.get("member", "")):
         return '[错误] 只有 members.json 里标了 "log": true 的成员能读运行日志'
     return debug_log.read(str(args.get("query") or ""), str(args.get("since") or ""),
                           args.get("limit") or 50)

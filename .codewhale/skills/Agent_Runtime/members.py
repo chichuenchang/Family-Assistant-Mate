@@ -156,7 +156,7 @@ def backup_pref(name: str, members_path: Path | None = None) -> dict | None:
 
 
 def log_allowed(name: str, members_path: Path | None = None) -> bool:
-    """可读调试日志（read_log）？仅 "log": true；日志含全家消息。"""
+    """可读调试日志（read_log）？见 FAM.md「成员注册」。"""
     entry = load_members(members_path).get(name)
     return isinstance(entry, dict) and entry.get("log") is True
 

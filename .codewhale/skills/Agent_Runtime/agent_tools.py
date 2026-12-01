@@ -3,7 +3,7 @@
 - knowking：懂王舆情桥，后台跑；代码注入 __channel/__user（LLM 拿不到也不该拿）
 - send_file：把 data 内文件发给用户（闸门 tool_runtime.resolve_sendable）
 - chat_history：回读本用户长期对话存档（chat_archive）；代码注入 __channel/__user，读不到别人的
-- read_log：回读调试日志（debug_log）；日志含全家消息，仅 members.json "log": true 的成员可读
+- read_log：回读调试日志（debug_log）；闸门 members.log_allowed
 """
 
 from __future__ import annotations

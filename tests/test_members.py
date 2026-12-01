@@ -200,3 +200,11 @@ def test_backup_pref_explicit_prefix_and_root(tmp_path):
     assert p["cred_prefix"] == "WLI_GDRIVE"
     assert p["remote_root"] == "SamBackup"
     assert p["enabled"] is False
+
+
+def test_log_allowed_only_for_literal_true(tmp_path):
+    mp = tmp_path / "members.json"
+    mp.write_text(json.dumps({"Admin": {"log": True}, "Kid": {"log": "yes"}, "Bare": {}}),
+                  encoding="utf-8")
+    assert mm.log_allowed("Admin", mp) is True
+    assert not any(mm.log_allowed(n, mp) for n in ("Kid", "Bare", "Nobody", ""))

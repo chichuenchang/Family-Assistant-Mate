@@ -6,11 +6,14 @@
 - 截图：send=true 推给用户（emit）；模型识图时以 user 消息附在本轮全部工具结果之后，只留最新 2 张。
 - 收尾调用不带 tools，正文即报告：带着时 deepseek-flash 长历史后照旧调工具不写报告；历史含 tool_calls
   而本次无 tools，deepseek-flash / glm-5.3-flash 均照常接受、出正文（2026-11-30 实测）。
+- 不带 tools 仍可能空正文（2026-12-01 实测 120 步后 finish=stop 369 tokens、content 空；合成历史复现不了）：
+  空则记日志（finish/usage/思考链尾）重问一次，仍空用已发截图（张数 + 非空说明）兜底。
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -22,6 +25,7 @@ from browser_driver import DriverError, DriverGone, Snapshot
 from llm_providers import image_part
 from tool_runtime import boolean, fn, int_, s
 
+_log = logging.getLogger("fam.browser")
 sleep = time.sleep          # 测试替换
 MAX_IMAGES_KEPT = 2
 WAIT_MAX_S = 10
@@ -30,6 +34,8 @@ WRAP_UP = "到此为止。只用已经看到的信息写最终报告，没查完
 TRUNCATED_NOTE = "上一条工具调用被截断，未执行。一次少调几个工具再试。"
 GONE_REPORT = "浏览器窗口被关闭或连接中断，任务中止。"
 SILENT_REPORT = "模型无响应，任务中止。"
+NO_REPORT = "（没有报告）"
+SHOTS_FALLBACK = "（模型没写出报告，过程中已发你 {n} 张截图）"
 _SKIP_LANDING = ("about:", "data:", "blob:", "chrome-error:")
 
 SYSTEM_PROMPT = """你是替用户操作浏览器的助手。只执行用户任务，一步一个工具调用地浏览网页，最后用 done 交报告。
@@ -85,6 +91,7 @@ class _Run:
         self.blocked: list[str] = []
         self.shots = 0
         self.sent = 0
+        self.captions: list[str] = []            # 已发截图说明：收尾空正文时兜底
         self.pending_images: list[dict] = []     # 本轮截图，等工具结果全发完再附
 
     # ── 工具 ────────────────────────────────────────────
@@ -184,6 +191,8 @@ class _Run:
             if self.sent < int(self.cfg["max_sent_shots"]):
                 self.sent += 1
                 self.emit(str(path), str(caption or ""))
+                if caption:
+                    self.captions.append(str(caption))
                 notes.append("已发给用户")
             else:
                 notes.append("本任务发图已达上限，未发")
@@ -262,6 +271,21 @@ def run(task: str, driver, *, chat, model: str, effort: str, cfg: dict, shots_di
                 return m
         return None
 
+    def wrap_up() -> str:
+        for _ in range(2):
+            m = ask(None)
+            if m is None:                        # ask 已重试过，不再追问
+                _log.warning("收尾无响应")
+                break
+            text = (m.get("content") or "").strip()
+            if text:
+                return text
+            _log.warning("收尾空正文 finish=%s usage=%s 思考链尾=%r", m.get("_finish"),
+                         m.get("_usage"), (m.get("reasoning_content") or "")[-300:])
+        if r.sent:
+            return SHOTS_FALLBACK.format(n=r.sent) + "".join(f"\n- {c}" for c in r.captions)
+        return NO_REPORT
+
     def result(status: str, report: str) -> Result:
         if r.blocked:
             report += "\n\n已拦截的操作：\n" + "\n".join(r.blocked)
@@ -272,8 +296,7 @@ def run(task: str, driver, *, chat, model: str, effort: str, cfg: dict, shots_di
                else "timeout" if clock() >= deadline else "")
         if end:
             messages.append({"role": "user", "content": WRAP_UP})
-            m = ask(None)
-            return result(end, ((m or {}).get("content") or "").strip() or "（没有报告）")
+            return result(end, wrap_up())
         m = ask()
         if m is None:
             return result("error", SILENT_REPORT)

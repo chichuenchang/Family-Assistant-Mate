@@ -17,7 +17,8 @@
 ├── transport_base.py   ← 频道共用生命周期（闸门/投递/后台节拍）；新增频道继承它
 ├── skill_registry.py   ← 发现/合并各 skill 的 agent_tools.py（manifest 契约见模块头）
 ├── tool_runtime.py     ← manifest 共用：run_cli / schema 助手 / 路径闸门
-├── agent_tools.py      ← 本目录自带工具（knowking / send_file / chat_history）
+├── agent_tools.py      ← 本目录自带工具（knowking / send_file / chat_history / read_log）
+├── debug_log.py        ← 调试日志名/封顶/时间格式单一来源 + read_log 后端（权限见 FAM.md「成员注册」）
 ├── bootstrap.py        ← sys.path 单一入口
 ├── backup_hook.py      ← 各 CLI 写入后 mark_dirty
 ├── jsonfile.py         ← config.json / 状态文件读写（缺失/损坏读作 {}）

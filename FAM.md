@@ -70,6 +70,7 @@ python .codewhale/skills/Agent_Runtime/wechat_ilink.py --mode run
   文件缺失/空注册表 = 锁定，所有远程消息静默丢弃。
 - 这三个命令**不在** `wechat.allowed_commands` 白名单内 —— Agent 只读注册表（`members.resolve`），无法增删成员。
 - 账目归属由代码注入解析出的成员名（LLM 给的 member 一律剥离，防冒名）。
+- `"log": true`：该成员可用 `read_log` 读调试日志（含全家消息）。无 CLI flag，手改 `members.json`；每次调用现读，免重启。
 
 ## 配置原则（单一事实来源）
 

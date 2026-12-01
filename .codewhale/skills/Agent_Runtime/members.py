@@ -155,6 +155,12 @@ def backup_pref(name: str, members_path: Path | None = None) -> dict | None:
     }
 
 
+def log_allowed(name: str, members_path: Path | None = None) -> bool:
+    """可读调试日志（read_log）？见 FAM.md「成员注册」。"""
+    entry = load_members(members_path).get(name)
+    return isinstance(entry, dict) and entry.get("log") is True
+
+
 def _save_members(members: dict, members_path: Path | None = None) -> None:
     """原子写回 members.json（临时文件 + replace，写一半不毁原文件）。"""
     path = members_path or MEMBERS_PATH

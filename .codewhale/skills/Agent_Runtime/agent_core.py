@@ -54,6 +54,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Agent_Runtime")); 
 
 import chat_archive
 import context_budget as _budget
+import debug_log
 import llm_client as _llm
 import members as _members_registry
 import paths as _paths
@@ -69,10 +70,7 @@ _CONFIG = rt.CONFIG
 
 # ── 调试日志（各 Bot 共用；默认开，--no-debug 关） ─────────────────
 
-# 调试日志封顶：单文件 2 MB × (1 + 3 份轮转) ≈ 8 MB
-_LOG_MAX_BYTES = 2 * 1024 * 1024
-_LOG_BACKUPS = 3
-
+# 文件名/封顶/轮转/时间格式见 debug_log（read_log 按同一格式回读）
 
 def setup_logging(debug: bool = True) -> logging.Logger:
     """配置 "fam" 日志器，各传输层（telegram/wechat）调一次即可。
@@ -88,15 +86,16 @@ def setup_logging(debug: bool = True) -> logging.Logger:
     if logger.handlers:  # 幂等：重复调用不叠加 handler
         return logger
     fmt = logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-                            datefmt="%Y-%m-%d %H:%M:%S")
+                            datefmt=debug_log.LOG_DATEFMT)
     sh = logging.StreamHandler(sys.stderr)
     # 控制台只打消息本体（全量），不带 时间/[级别]/logger 名 前缀；完整格式留给日志文件
     sh.setFormatter(logging.Formatter("%(message)s"))
     logger.addHandler(sh)
     if debug:
-        log_file = _paths.state_file("bot_debug.log")
+        log_file = _paths.state_file(debug_log.LOG_NAME)
         fh = logging.handlers.RotatingFileHandler(
-            log_file, maxBytes=_LOG_MAX_BYTES, backupCount=_LOG_BACKUPS, encoding="utf-8")
+            log_file, maxBytes=debug_log.LOG_MAX_BYTES, backupCount=debug_log.LOG_BACKUPS,
+            encoding="utf-8")
         fh.setFormatter(fmt)
         logger.addHandler(fh)
         logger.debug("调试日志已开启 → %s", log_file)

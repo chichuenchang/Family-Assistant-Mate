@@ -315,6 +315,53 @@ def test_step_cap_wraps_up(go, drv):
     assert chat.tools_seen[0] == bl.TOOL_SCHEMAS and chat.tools_seen[-1] is None
 
 
+def test_empty_wrap_up_retried_once(go, drv):
+    chat = script(*[[call("wait", seconds=0)]] * 6, "", "第二次报告")
+    r = go(chat, drv)
+    assert r.report == "第二次报告" and chat.tools_seen[-2:] == [None, None]
+
+
+def test_empty_wrap_up_logged(go, drv, caplog):
+    def chat(messages, tools, model, effort, **kw):
+        return {"role": "assistant", "content": "", "reasoning_content": "想了很久" * 300,
+                "_finish": "stop", "_usage": {"completion_tokens": 369}}
+    with caplog.at_level("WARNING", logger="fam.browser"):
+        go(chat, drv, stopped=lambda: True)
+    msgs = [r.getMessage() for r in caplog.records]
+    assert len(msgs) == 2 and "finish=stop" in msgs[0] and "369" in msgs[0]
+    assert "想了很久" in msgs[0] and len(msgs[0]) < 1000
+
+
+def test_silent_wrap_up_not_logged_as_empty(go, drv, caplog):
+    calls = []
+    def chat(messages, tools, model, effort, **kw):
+        calls.append(tools)
+        return None
+    with caplog.at_level("WARNING", logger="fam.browser"):
+        r = go(chat, drv, stopped=lambda: True)
+    msgs = [r.getMessage() for r in caplog.records]
+    assert msgs == ["收尾无响应"] and len(calls) == 2 and r.report == bl.NO_REPORT
+
+
+def test_empty_wrap_up_falls_back_to_sent_captions(go, drv):
+    chat = script([call("screenshot", send=True, caption="平台甲 最低 $500")],
+                  [call("screenshot", send=False, caption="不发的")],
+                  *[[call("wait", seconds=0)]] * 4, "", "")
+    r = go(chat, drv)
+    assert r.status == "steps" and "平台甲 最低 $500" in r.report and "不发的" not in r.report
+
+
+def test_empty_wrap_up_mentions_uncaptioned_sent_shots(go, drv):
+    chat = script([call("screenshot", send=True)], *[[call("wait", seconds=0)]] * 5, "", "")
+    r = go(chat, drv)
+    assert r.report != bl.NO_REPORT and "1 张截图" in r.report
+
+
+def test_empty_wrap_up_without_captions(go, drv):
+    r = go(script("", ""), drv, stopped=lambda: True)
+    assert r.report == bl.NO_REPORT
+
+
 def test_wrap_up_tool_calls_ignored(go, drv):
     chat = script([call("navigate", url="https://a.com")])
     r = go(chat, drv, stopped=lambda: True)

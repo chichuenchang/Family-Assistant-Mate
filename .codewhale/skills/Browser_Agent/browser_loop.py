@@ -273,7 +273,10 @@ def run(task: str, driver, *, chat, model: str, effort: str, cfg: dict, shots_di
 
     def wrap_up() -> str:
         for _ in range(2):
-            m = ask(None) or {}
+            m = ask(None)
+            if m is None:                        # ask 已重试过，不再追问
+                _log.warning("收尾无响应")
+                break
             text = (m.get("content") or "").strip()
             if text:
                 return text

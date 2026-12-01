@@ -332,6 +332,17 @@ def test_empty_wrap_up_logged(go, drv, caplog):
     assert "想了很久" in msgs[0] and len(msgs[0]) < 1000
 
 
+def test_silent_wrap_up_not_logged_as_empty(go, drv, caplog):
+    calls = []
+    def chat(messages, tools, model, effort, **kw):
+        calls.append(tools)
+        return None
+    with caplog.at_level("WARNING", logger="fam.browser"):
+        r = go(chat, drv, stopped=lambda: True)
+    msgs = [r.getMessage() for r in caplog.records]
+    assert msgs == ["收尾无响应"] and len(calls) == 2 and r.report == bl.NO_REPORT
+
+
 def test_empty_wrap_up_falls_back_to_sent_captions(go, drv):
     chat = script([call("screenshot", send=True, caption="平台甲 最低 $500")],
                   [call("screenshot", send=False, caption="不发的")],

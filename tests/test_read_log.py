@@ -47,8 +47,17 @@ def test_since_full_and_clock_only(logs):
     assert "收尾空正文" in out and "browse 开始" not in out and "alpha" not in out
 
 
-def test_bad_since_is_error(logs):
-    assert debug_log.read(since="昨天", state_dir=logs).startswith("[错误]")
+def test_since_single_digit_hour(tmp_path):
+    write(tmp_path, "bot_debug.log",
+          "2026-12-01 09:10:00 [DEBUG] fam.agent: early",
+          "2026-12-01 09:40:00 [DEBUG] fam.agent: late")
+    out = debug_log.read(since="9:30", state_dir=tmp_path, today="2026-12-01")
+    assert "late" in out and "early" not in out
+
+
+@pytest.mark.parametrize("bad", ["昨天", "2026-13-01 10:00", "25:00"])
+def test_bad_since_is_error(logs, bad):
+    assert debug_log.read(since=bad, state_dir=logs).startswith("[错误]")
 
 
 def test_no_match_and_no_file(logs, tmp_path):

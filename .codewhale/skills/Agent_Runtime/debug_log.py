@@ -20,8 +20,7 @@ MAX_LIMIT = 200
 ENTRY_CHARS = 800      # 单条截断（长思考链 / 网页原文）
 TOTAL_CHARS = 15000    # 总量封顶，超了先丢最旧的
 _TS = re.compile(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) ")
-_SINCE_FULL = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$")
-_SINCE_CLOCK = re.compile(r"^\d{2}:\d{2}(:\d{2})?$")
+_SINCE_FORMATS = ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%H:%M:%S", "%H:%M")
 
 
 def _state_dir() -> Path:
@@ -46,12 +45,18 @@ def _entries(d: Path) -> list[tuple[str, str]]:
 
 
 def _since_key(since: str, today: str) -> str | None:
-    """规范成可按字符串比较的 "YYYY-MM-DD HH:MM[:SS]"；空 = ""；格式错 = None。"""
+    """规范成 LOG_DATEFMT（可与条目时间戳按字符串比较）；空 = ""；格式错 = None。只给钟点 = today。"""
     since = since.strip()
-    if not since or _SINCE_FULL.match(since):
-        return since
-    if _SINCE_CLOCK.match(since):
-        return f"{today} {since}"
+    if not since:
+        return ""
+    for f in _SINCE_FORMATS:
+        try:
+            t = _dt.datetime.strptime(since, f)
+        except ValueError:
+            continue
+        if "%Y" not in f:
+            t = _dt.datetime.combine(_dt.date.fromisoformat(today), t.time())
+        return t.strftime(LOG_DATEFMT)
     return None
 
 
